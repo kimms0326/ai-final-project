@@ -35,9 +35,31 @@ def 정제(행들, 설정):
             버림["수치가 비어 있음"] += 1
             continue
 
+        원값 = 원값.strip()
+        단위있는값 = 원값.lower()
+
         try:
-            값 = int(원값)
-        except ValueError:
+            if 단위있는값.endswith(("시간", " hours", " hour", " hr", "h")):
+                숫자문자 = 단위있는값
+                for 접미사 in ("시간", " hours", " hour", " hr", "h"):
+                    if 숫자문자.endswith(접미사):
+                        숫자문자 = 숫자문자[:-len(접미사)].strip()
+                        break
+                값 = int(round(float(숫자문자) * 60))
+            elif 단위있는값.endswith(("분", " minutes", " minute", " min", "m")):
+                숫자문자 = 단위있는값
+                for 접미사 in ("분", " minutes", " minute", " min", "m"):
+                    if 숫자문자.endswith(접미사):
+                        숫자문자 = 숫자문자[:-len(접미사)].strip()
+                        break
+                값 = int(round(float(숫자문자)))
+            else:
+                숫자문자 = 단위있는값
+                # 단위 없는 소수는 시간으로 입력된 값으로 보고 분으로 변환한다.
+                값 = int(숫자문자)
+                if "." in 숫자문자:
+                    값 = int(round(float(숫자문자) * 60))
+        except (ValueError, OverflowError):
             버림["숫자가 아님"] += 1
             continue
 
