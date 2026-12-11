@@ -56,9 +56,10 @@ def 정제(행들, 설정):
             else:
                 숫자문자 = 단위있는값
                 # 단위 없는 소수는 시간으로 입력된 값으로 보고 분으로 변환한다.
-                값 = int(숫자문자)
                 if "." in 숫자문자:
                     값 = int(round(float(숫자문자) * 60))
+                else:
+                    값 = int(숫자문자)
         except (ValueError, OverflowError):
             버림["숫자가 아님"] += 1
             continue
