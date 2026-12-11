@@ -22,6 +22,13 @@ def 읽기(경로):
     return 행들
 
 
+def _접미사_제거(값, 접미사들):
+    for 접미사 in 접미사들:
+        if 값.endswith(접미사):
+            return 값[:-len(접미사)].strip()
+    return None
+
+
 def 정제(행들, 설정):
     """쓸 수 없는 행을 걸러 내고 (날짜, 분류, 수치) 목록으로 바꾼다."""
     남김 = []
@@ -37,29 +44,22 @@ def 정제(행들, 설정):
 
         원값 = 원값.strip()
         단위있는값 = 원값.lower()
+        시간값 = _접미사_제거(
+            단위있는값, ("시간", " hours", " hour", " hr", "h"))
+        분값 = _접미사_제거(
+            단위있는값, ("분", " minutes", " minute", " min", "m"))
 
         try:
-            if 단위있는값.endswith(("시간", " hours", " hour", " hr", "h")):
-                숫자문자 = 단위있는값
-                for 접미사 in ("시간", " hours", " hour", " hr", "h"):
-                    if 숫자문자.endswith(접미사):
-                        숫자문자 = 숫자문자[:-len(접미사)].strip()
-                        break
-                값 = int(round(float(숫자문자) * 60))
-            elif 단위있는값.endswith(("분", " minutes", " minute", " min", "m")):
-                숫자문자 = 단위있는값
-                for 접미사 in ("분", " minutes", " minute", " min", "m"):
-                    if 숫자문자.endswith(접미사):
-                        숫자문자 = 숫자문자[:-len(접미사)].strip()
-                        break
-                값 = int(round(float(숫자문자)))
+            if 시간값 is not None:
+                값 = int(round(float(시간값) * 60))
+            elif 분값 is not None:
+                값 = int(round(float(분값)))
             else:
-                숫자문자 = 단위있는값
                 # 단위 없는 소수는 시간으로 입력된 값으로 보고 분으로 변환한다.
-                if "." in 숫자문자:
-                    값 = int(round(float(숫자문자) * 60))
+                if "." in 단위있는값:
+                    값 = int(round(float(단위있는값) * 60))
                 else:
-                    값 = int(숫자문자)
+                    값 = int(단위있는값)
         except (ValueError, OverflowError):
             버림["숫자가 아님"] += 1
             continue
