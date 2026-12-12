@@ -8,7 +8,9 @@
     이 코드는 어딘가 고장나 있습니다. 어디가 왜 고장났는지 찾는 것이
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
+import argparse
 import csv
+import sys
 
 import config
 
@@ -118,6 +120,36 @@ def 분석하고_출력하기(남김, 설정):
         print("전체 평균: 분석할 행이 없습니다")
 
 
+def 결과_내보내기(남김, 설정, 경로):
+    """분석 결과를 스프레드시트에서 열 수 있는 CSV 파일로 저장한다."""
+    단위 = 설정["단위"]
+    합계 = {}
+    건수 = {}
+    최대 = {}
+    전체합 = 0
+    for _, 분류, 값 in 남김:
+        합계[분류] = 합계.get(분류, 0) + 값
+        건수[분류] = 건수.get(분류, 0) + 1
+        최대[분류] = max(최대.get(분류, 값), 값)
+        전체합 += 값
+
+    with open(경로, "w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.writer(f)
+        writer.writerow(["구분", "분류", "값", "단위"])
+        for 구분, 집계 in (
+            ("합계", 합계),
+            ("건수", 건수),
+            ("최댓값", 최대),
+        ):
+            for 분류 in sorted(집계, key=lambda k: -집계[k]):
+                writer.writerow([구분, 분류, 집계[분류], 단위])
+        평균값 = (
+            "%.1f" % (전체합 / len(남김))
+            if 남김 else "분석할 행이 없습니다"
+        )
+        writer.writerow(["전체 평균", "", 평균값, 단위])
+
+
 def main():
     설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
@@ -134,5 +166,40 @@ def main():
     분석하고_출력하기(남김, 설정)
 
 
+def 내보내기_실행(경로):
+    설정 = config.설정()
+    행들 = 읽기(설정["파일"])
+    남김, _ = 정제(행들, 설정)
+    결과_내보내기(남김, 설정, 경로)
+    print("결과를 내보냈습니다: %s" % 경로)
+
+
+def 내보내기_질문():
+    응답 = input("결과를 CSV 파일로 내보낼까요? (y/N): ").strip().lower()
+    if 응답 not in ("y", "yes", "예"):
+        return
+    경로 = input("저장할 경로 [결과.csv]: ").strip() or "결과.csv"
+    내보내기_실행(경로)
+
+
+def 실행(argv=None):
+    parser = argparse.ArgumentParser(description="기록 CSV 분석")
+    parser.add_argument(
+        "--export", "--내보내기", nargs="?", const="결과.csv", metavar="경로",
+        help="분석 결과를 CSV로 저장합니다 (기본 경로: 결과.csv)",
+    )
+    args = parser.parse_args(argv)
+    if args.export is None:
+        main()
+    else:
+        내보내기_실행(args.export)
+
+
+if __name__ == "__main__" and len(sys.argv) > 1:
+    실행()
+    sys.exit(0)
+
+
 if __name__ == "__main__":
     main()
+    내보내기_질문()
